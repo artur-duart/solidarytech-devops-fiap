@@ -7,6 +7,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
 RUN pip install -r requirements.txt \
+    && opentelemetry-bootstrap -a install \
     && pip uninstall -y pip
 
 FROM python:3.14.10-slim-trixie
@@ -25,4 +26,4 @@ USER 10001
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"
 
 EXPOSE 8081
-CMD ["gunicorn", "--bind", "0.0.0.0:8081", "--workers", "2", "--access-logfile", "-", "--no-control-socket", "app:app"]
+CMD ["opentelemetry-instrument", "gunicorn", "--bind", "0.0.0.0:8081", "--workers", "2", "--access-logfile", "-", "--no-control-socket", "app:app"]

@@ -20,7 +20,7 @@ if not DATABASE_URL:
     sys.exit(1)
 
 try:
-    pool = SimpleConnectionPool(1, 10, dsn=DATABASE_URL)
+    pool = SimpleConnectionPool(1, 10, dsn=DATABASE_URL, cursor_factory=RealDictCursor)
     log.info("Pool de conexões com o PostgreSQL (ngo-service) inicializado.")
 except Exception as e:
     log.critical(f"Erro ao conectar ao PostgreSQL: {e}")
@@ -38,7 +38,7 @@ def create_ngo():
     
     conn = pool.getconn()
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO ngos (name, email, cause, city) VALUES (%s, %s, %s, %s) RETURNING *",
                 (data['name'], data['email'], data['cause'], data['city'])
@@ -60,7 +60,7 @@ def create_ngo():
 def get_ngos():
     conn = pool.getconn()
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        with conn.cursor() as cur:
             cur.execute("SELECT * FROM ngos ORDER BY id DESC")
             return jsonify(cur.fetchall()), 200
     except Exception as e:
