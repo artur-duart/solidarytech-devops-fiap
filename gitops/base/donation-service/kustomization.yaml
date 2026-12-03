@@ -4,12 +4,12 @@ kind: Kustomization
 namespace: solidarytech
 
 resources:
-  - deployment.yaml
-  - config.yaml
-  - resilience.yaml
-  - db-init.yaml
+- deployment.yaml
+- config.yaml
+- resilience.yaml
+- db-init.yaml
 
 images:
 - name: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service
   newName: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service
-  newTag: bb32d98f308be477f42ccb25081dcc78f94da0fa
+  newTag: 0fac55cdbfeac713ee7b8188efee47f16105ee60
