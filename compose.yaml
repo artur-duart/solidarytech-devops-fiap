@@ -55,6 +55,7 @@ services:
 
   ngo-service:
     build: ./ngo-service
+    restart: on-failure
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,6 +67,7 @@ services:
 
   donation-service:
     build: ./donation-service
+    restart: on-failure
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +79,7 @@ services:
 
   volunteer-service:
     build: ./volunteer-service
+    restart: on-failure
     depends_on:
       dynamodb-init:
         condition: service_completed_successfully

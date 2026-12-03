@@ -2,6 +2,14 @@
 
 Sequência para subir o ambiente, validar e encerrar no mesmo dia. As stacks `bootstrap` e `persistent` ficam sempre de pé; só a `main` sobe e desce.
 
+## 0. Uma única vez: segredos locais
+
+```bash
+cp scripts/secrets.env.example ~/.solidarytech-secrets.env
+```
+
+Preencha a chave de ingestão do New Relic e uma senha para o Grafana. O arquivo fica fora do repositório.
+
 ## 1. Subir a infraestrutura (cerca de 20 minutos)
 
 ```bash
@@ -17,7 +25,7 @@ No primeiro `apply` de um cluster novo, os recursos que falam com o Kubernetes p
 bash scripts/bootstrap-cluster.sh
 ```
 
-Cria os Secrets dos bancos a partir do Secrets Manager e entrega as Applications ao ArgoCD. Os Jobs de schema rodam sozinhos antes do primeiro sync.
+Cria os Secrets dos bancos a partir do Secrets Manager, os Secrets do New Relic e do Grafana, e entrega as Applications ao ArgoCD. Os Jobs de schema rodam sozinhos antes do primeiro sync.
 
 ## 3. Validar
 
@@ -32,6 +40,15 @@ python scripts/auditar-tags.py
 ```
 
 O ALB leva de dois a três minutos para responder depois de criado. A auditoria deve terminar com cobertura de tags de 100%.
+
+### Observabilidade
+
+```bash
+kubectl get pods -n observability
+kubectl port-forward -n observability svc/kube-prometheus-stack-grafana 3000:80
+```
+
+No Grafana (`http://localhost:3000`, usuário `admin`), o dashboard **SolidaryTech · Visão Geral** deve mostrar tráfego dos três serviços depois das requisições de teste. No New Relic, os três serviços aparecem em **APM & Services** em poucos minutos.
 
 ## 4. Encerrar (obrigatório no mesmo dia)
 
