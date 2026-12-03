@@ -40,7 +40,11 @@ func newTestApp(t *testing.T, publisher EventPublisher) (*App, sqlmock.Sqlmock) 
 		t.Fatalf("sqlmock: %v", err)
 	}
 	t.Cleanup(func() { db.Close() })
-	return &App{DB: db, SqsSvc: publisher, SqsQueueURL: "https://sqs.local/fila"}, mock
+	metrics, err := newBusinessMetrics()
+	if err != nil {
+		t.Fatalf("métricas: %v", err)
+	}
+	return &App{DB: db, SqsSvc: publisher, SqsQueueURL: "https://sqs.local/fila", Metrics: metrics}, mock
 }
 
 func TestHealth(t *testing.T) {

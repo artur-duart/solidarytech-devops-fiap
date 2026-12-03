@@ -9,11 +9,16 @@ import (
 	"os"
 	"time"
 
+	"github.com/XSAM/otelsql"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/aws/aws-sdk-go-v2/otelaws"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Donation struct {
@@ -33,6 +38,7 @@ type App struct {
 	DB          *sql.DB
 	SqsSvc      EventPublisher
 	SqsQueueURL string
+	Metrics     *businessMetrics
 }
 
 func main() {
@@ -48,7 +54,21 @@ func main() {
 		log.Fatal("DATABASE_URL é obrigatória")
 	}
 
-	db, err := sql.Open("pgx", dbURL)
+	if telemetryEnabled() {
+		shutdown, err := initTelemetry(context.Background())
+		if err != nil {
+			log.Fatalf("Erro ao iniciar a telemetria: %v", err)
+		}
+		defer func() { _ = shutdown(context.Background()) }()
+		log.Println("Telemetria OpenTelemetry ativada.")
+	}
+
+	metrics, err := newBusinessMetrics()
+	if err != nil {
+		log.Fatalf("Erro ao registrar as métricas de negócio: %v", err)
+	}
+
+	db, err := otelsql.Open("pgx", dbURL, otelsql.WithAttributes(attribute.String("db.system.name", "postgresql")))
 	if err != nil {
 		log.Fatalf("Erro ao abrir a conexão com o banco de dados: %v", err)
 	}
@@ -56,6 +76,9 @@ func main() {
 		log.Fatalf("Erro ao conectar ao banco de dados: %v", err)
 	}
 	log.Println("Conectado ao PostgreSQL (donation-service).")
+	if _, err := otelsql.RegisterDBStatsMetrics(db, otelsql.WithAttributes(attribute.String("db.system.name", "postgresql"))); err != nil {
+		log.Printf("Métricas do pool de conexões indisponíveis: %v", err)
+	}
 
 	var sqsSvc EventPublisher
 	queueURL := os.Getenv("AWS_SQS_URL")
@@ -65,15 +88,21 @@ func main() {
 		if err != nil {
 			log.Fatalf("Erro ao carregar a configuração da AWS: %v", err)
 		}
+		otelaws.AppendMiddlewares(&cfg.APIOptions)
 		sqsSvc = sqs.NewFromConfig(cfg)
 		log.Println("Integração com AWS SQS ativada.")
 	}
 
-	app := &App{DB: db, SqsSvc: sqsSvc, SqsQueueURL: queueURL}
+	app := &App{DB: db, SqsSvc: sqsSvc, SqsQueueURL: queueURL, Metrics: metrics}
+
+	handler := otelhttp.NewHandler(app.Routes(), instrumentationName,
+		otelhttp.WithFilter(func(r *http.Request) bool { return r.URL.Path != "/health" }),
+		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string { return r.Method + " " + r.URL.Path }),
+	)
 
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           app.Routes(),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -115,6 +144,13 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
 			return
 		}
+
+		trace.SpanFromContext(r.Context()).SetAttributes(
+			attribute.Int("donation.ngo_id", d.NgoID),
+			attribute.Float64("donation.amount", d.Amount),
+		)
+		a.Metrics.donationsCreated.Add(r.Context(), 1)
+		a.Metrics.donationAmount.Record(r.Context(), d.Amount)
 
 		if a.SqsSvc != nil {
 			go a.sendNotificationEvent(context.WithoutCancel(r.Context()), d)
@@ -166,6 +202,7 @@ func (a *App) sendNotificationEvent(parent context.Context, d Donation) {
 		QueueUrl:    aws.String(a.SqsQueueURL),
 	})
 	if err != nil {
+		a.Metrics.eventPublishFailures.Add(ctx, 1)
 		log.Printf("Falha ao despachar evento SQS: %v", err)
 	}
 }
