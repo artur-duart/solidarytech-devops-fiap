@@ -1,0 +1,104 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: otel-collector
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+spec:
+  project: default
+  source:
+    repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
+    chart: opentelemetry-collector
+    targetRevision: 0.180.0
+    helm:
+      valuesObject:
+        mode: deployment
+        replicaCount: 1
+        image:
+          repository: otel/opentelemetry-collector-contrib
+        command:
+          name: otelcol-contrib
+        presets:
+          kubernetesAttributes:
+            enabled: true
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+        extraEnvs:
+          - name: NEW_RELIC_LICENSE_KEY
+            valueFrom:
+              secretKeyRef:
+                name: newrelic-license
+                key: license-key
+        ports:
+          prom-exporter:
+            enabled: true
+            containerPort: 8889
+            servicePort: 8889
+            protocol: TCP
+        config:
+          receivers:
+            otlp:
+              protocols:
+                grpc:
+                  endpoint: 0.0.0.0:4317
+                http:
+                  endpoint: 0.0.0.0:4318
+          processors:
+            memory_limiter:
+              check_interval: 5s
+              limit_percentage: 80
+              spike_limit_percentage: 25
+            attributes/dados-pessoais:
+              actions:
+                - pattern: (?i).*(donor|doador|email|cpf|phone|telefone).*
+                  action: delete
+            tail_sampling:
+              decision_wait: 10s
+              policies:
+                - name: erros
+                  type: status_code
+                  status_code:
+                    status_codes: [ERROR]
+                - name: lentos
+                  type: latency
+                  latency:
+                    threshold_ms: 300
+                - name: amostra-do-restante
+                  type: probabilistic
+                  probabilistic:
+                    sampling_percentage: 20
+            batch: {}
+          exporters:
+            prometheus:
+              endpoint: 0.0.0.0:8889
+            otlp/newrelic:
+              endpoint: otlp.nr-data.net:4317
+              headers:
+                api-key: ${env:NEW_RELIC_LICENSE_KEY}
+            debug: {}
+          service:
+            pipelines:
+              metrics:
+                receivers: [otlp]
+                processors: [memory_limiter, attributes/dados-pessoais, batch]
+                exporters: [prometheus, otlp/newrelic]
+              traces:
+                receivers: [otlp]
+                processors: [memory_limiter, attributes/dados-pessoais, tail_sampling, batch]
+                exporters: [otlp/newrelic]
+              logs: null
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
