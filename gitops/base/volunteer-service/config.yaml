@@ -6,6 +6,13 @@ data:
   PORT: "8083"
   AWS_REGION: us-east-1
   AWS_DYNAMODB_TABLE: SolidaryTechVolunteers
+  OTEL_SERVICE_NAME: volunteer-service
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector-opentelemetry-collector.observability.svc:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_LOGS_EXPORTER: none
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=solidarytech,deployment.environment.name=production
+  OTEL_PYTHON_EXCLUDED_URLS: health
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
 ---
 apiVersion: v1
 kind: Service

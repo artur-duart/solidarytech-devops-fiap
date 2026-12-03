@@ -4,6 +4,13 @@ metadata:
   name: ngo-config
 data:
   PORT: "8081"
+  OTEL_SERVICE_NAME: ngo-service
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector-opentelemetry-collector.observability.svc:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_LOGS_EXPORTER: none
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=solidarytech,deployment.environment.name=production
+  OTEL_PYTHON_EXCLUDED_URLS: health
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
 ---
 apiVersion: v1
 kind: Service
