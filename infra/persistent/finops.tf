@@ -83,8 +83,14 @@ resource "aws_ce_anomaly_monitor" "projeto" {
   monitor_type = "CUSTOM"
 
   monitor_specification = jsonencode({
+    And               = null
+    CostCategories    = null
+    Dimensions        = null
+    Not               = null
+    Or                = null
+    ProductAttributes = null
     Tags = {
-      Key          = "Project"
+      Key          = "user:Project"
       Values       = [module.finops_tags.tags.Project]
       MatchOptions = ["EQUALS"]
     }
