@@ -33,12 +33,122 @@ spec:
           enabled: false
         alertmanager:
           alertmanagerSpec:
+            secrets:
+              - alertmanager-integrations
             resources:
               requests:
                 cpu: 25m
                 memory: 64Mi
               limits:
                 memory: 128Mi
+          config:
+            global:
+              resolve_timeout: 5m
+            inhibit_rules:
+              - source_matchers:
+                  - severity = "emergency"
+                target_matchers:
+                  - severity =~ "critical|warning|info"
+                equal:
+                  - incident
+              - source_matchers:
+                  - severity = "critical"
+                target_matchers:
+                  - severity =~ "warning|info"
+                equal:
+                  - incident
+              - source_matchers:
+                  - severity = "critical"
+                target_matchers:
+                  - severity =~ "warning|info"
+                equal:
+                  - namespace
+                  - alertname
+              - source_matchers:
+                  - severity = "warning"
+                target_matchers:
+                  - severity = "info"
+                equal:
+                  - namespace
+                  - alertname
+              - source_matchers:
+                  - alertname = "InfoInhibitor"
+                target_matchers:
+                  - severity = "info"
+                equal:
+                  - namespace
+              - target_matchers:
+                  - alertname = "InfoInhibitor"
+            route:
+              group_by:
+                - alertname
+                - incident
+                - namespace
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 4h
+              receiver: discord
+              routes:
+                - matchers:
+                    - alertname = "Watchdog"
+                  receiver: "null"
+                - matchers:
+                    - alertname = "InfoInhibitor"
+                  receiver: "null"
+                - matchers:
+                    - severity = "info"
+                  receiver: "null"
+                - matchers:
+                    - severity = "emergency"
+                  receiver: pagerduty
+                  continue: true
+                - matchers:
+                    - severity = "emergency"
+                  receiver: discord-emergencia
+                - receiver: discord
+            receivers:
+              - name: "null"
+
+              - name: pagerduty
+                pagerduty_configs:
+                  - service_key_file: /etc/alertmanager/secrets/alertmanager-integrations/pagerduty-service-key
+                    description: '[N1] {{ .CommonLabels.alertname }} em {{ .CommonLabels.service }}'
+                    details:
+                      servico: '{{ .CommonLabels.service }}'
+                      slo: '{{ .CommonLabels.slo }}'
+                      resumo: '{{ .CommonAnnotations.summary }}'
+                      impacto: '{{ .CommonAnnotations.impacto }}'
+                      acao: '{{ .CommonAnnotations.acao }}'
+                      runbook: '{{ .CommonAnnotations.runbook_url }}'
+                    send_resolved: true
+
+              - name: discord-emergencia
+                discord_configs:
+                  - webhook_url_file: /etc/alertmanager/secrets/alertmanager-integrations/discord-webhook-emergencia
+                    title: '{{ if eq .Status "firing" }}[N1 EMERGENCIA]{{ else }}[RESOLVIDO]{{ end }} {{ .CommonLabels.alertname }}'
+                    message: |-
+                      {{ .CommonAnnotations.summary }}
+
+                      Servico: {{ .CommonLabels.service }}
+                      Impacto: {{ .CommonAnnotations.impacto }}
+                      Acao: {{ .CommonAnnotations.acao }}
+                      Runbook: {{ .CommonAnnotations.runbook_url }}
+
+                      O plantonista foi acionado no PagerDuty.
+                    send_resolved: true
+
+              - name: discord
+                discord_configs:
+                  - webhook_url_file: /etc/alertmanager/secrets/alertmanager-integrations/discord-webhook-geral
+                    title: '{{ if eq .Status "firing" }}[N{{ if .CommonLabels.nivel }}{{ .CommonLabels.nivel }}{{ else }}3{{ end }}]{{ else }}[RESOLVIDO]{{ end }} {{ .CommonLabels.alertname }}'
+                    message: |-
+                      {{ .CommonAnnotations.summary }}
+
+                      Servico: {{ .CommonLabels.service }}{{ .CommonLabels.namespace }}
+                      Impacto: {{ .CommonAnnotations.impacto }}
+                      Acao: {{ .CommonAnnotations.acao }}
+                      Runbook: {{ .CommonAnnotations.runbook_url }}
+                    send_resolved: true
         grafana:
           admin:
             existingSecret: grafana-admin

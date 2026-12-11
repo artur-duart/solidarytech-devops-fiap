@@ -26,7 +26,7 @@ step "1/5 Carregando os segredos locais"
 set -a
 . "$SECRETS_FILE"
 set +a
-for v in NEW_RELIC_LICENSE_KEY GRAFANA_ADMIN_PASSWORD; do
+for v in NEW_RELIC_LICENSE_KEY GRAFANA_ADMIN_PASSWORD PAGERDUTY_SERVICE_KEY DISCORD_WEBHOOK_GERAL DISCORD_WEBHOOK_EMERGENCIA; do
   [ -n "${!v:-}" ] || die "$v esta vazio em $SECRETS_FILE"
 done
 info "segredos carregados de $SECRETS_FILE"
@@ -61,6 +61,10 @@ done
 
 kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 apply_secret newrelic-license observability --from-literal=license-key="$NEW_RELIC_LICENSE_KEY"
+apply_secret alertmanager-integrations observability \
+  --from-literal=pagerduty-service-key="$PAGERDUTY_SERVICE_KEY" \
+  --from-literal=discord-webhook-geral="$DISCORD_WEBHOOK_GERAL" \
+  --from-literal=discord-webhook-emergencia="$DISCORD_WEBHOOK_EMERGENCIA"
 apply_secret grafana-admin observability \
   --from-literal=admin-user=admin \
   --from-literal=admin-password="$GRAFANA_ADMIN_PASSWORD"
