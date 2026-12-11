@@ -23,9 +23,16 @@ module "eks" {
   enabled_log_types                      = ["audit"]
   cloudwatch_log_group_retention_in_days = 7
 
+  tags = local.tags
+
   addons = {
     vpc-cni = {
       before_compute = true
+      configuration_values = jsonencode({
+        env = {
+          ADDITIONAL_ENI_TAGS = jsonencode(local.tags)
+        }
+      })
     }
     kube-proxy = {}
     coredns    = {}
