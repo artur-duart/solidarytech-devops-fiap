@@ -14,6 +14,23 @@ locals {
         }]
       })
     }
+    worker = {
+      namespace       = local.app_namespace
+      service_account = "donation-worker-sa"
+      policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [{
+          Effect = "Allow"
+          Action = [
+            "sqs:ReceiveMessage",
+            "sqs:DeleteMessage",
+            "sqs:ChangeMessageVisibility",
+            "sqs:GetQueueAttributes",
+          ]
+          Resource = aws_sqs_queue.donation_events.arn
+        }]
+      })
+    }
     volunteer = {
       namespace       = local.app_namespace
       service_account = "volunteer-sa"

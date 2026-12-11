@@ -1,5 +1,5 @@
 locals {
-  services = toset(["ngo-service", "donation-service", "volunteer-service"])
+  services = toset(["ngo-service", "donation-service", "volunteer-service", "donation-worker"])
 }
 
 resource "aws_ecr_repository" "this" {
