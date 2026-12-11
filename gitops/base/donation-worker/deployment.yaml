@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: donation-worker
+  labels:
+    app: donation-worker
+    app.kubernetes.io/part-of: solidarytech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: donation-worker
+  template:
+    metadata:
+      labels:
+        app: donation-worker
+        app.kubernetes.io/part-of: solidarytech
+    spec:
+      serviceAccountName: donation-worker-sa
+      priorityClassName: solidarytech-standard
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: donation-worker
+          image: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-worker:latest
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - configMapRef:
+                name: donation-worker-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8084
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8084
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
