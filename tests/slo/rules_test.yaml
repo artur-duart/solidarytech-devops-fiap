@@ -1,0 +1,57 @@
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 30s
+
+tests:
+  - name: 5% de erros por 1 hora queima o error budget de disponibilidade rapido
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code="201"}'
+        values: '0+95x70'
+      - series: 'http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code="500"}'
+        values: '0+5x70'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SLODisponibilidadeQueimaRapida
+        exp_alerts:
+          - exp_labels:
+              severity: emergency
+              nivel: "1"
+              slo: donation-disponibilidade
+              incident: slo-donation-disponibilidade
+              service: donation-service
+            exp_annotations:
+              summary: "Doações registradas sem erro 5xx: 2% do error budget mensal consumido em 1 hora"
+              description: "O SLO donation-disponibilidade está consumindo o error budget 14.4 vezes mais rápido que o sustentável (janelas de 1h e 5m)."
+              impacto: "Doadores estão sendo afetados agora; nesse ritmo o orçamento do mês acaba em cerca de 2 dias."
+              acao: "Acionar o plantão e seguir o runbook de error budget."
+              runbook_url: "https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md"
+      - eval_time: 30m
+        alertname: SLODisponibilidadeQueimaLenta
+        exp_alerts: []
+    promql_expr_test:
+      - expr: slo:burn_rate:ratio_rate1h{slo="donation-disponibilidade"}
+        eval_time: 30m
+        exp_samples:
+          - labels: 'slo:burn_rate:ratio_rate1h{slo="donation-disponibilidade",service="donation-service"}'
+            value: 50
+
+  - name: trafego saudavel nao dispara nenhum alerta de SLO
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code="201"}'
+        values: '0+100x70'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: SLODisponibilidadeQueimaRapida
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: SLODisponibilidadeQueimaMedia
+        exp_alerts: []
+    promql_expr_test:
+      - expr: slo:error_budget_remaining:ratio{slo="donation-disponibilidade"}
+        eval_time: 65m
+        exp_samples:
+          - labels: 'slo:error_budget_remaining:ratio{slo="donation-disponibilidade",service="donation-service"}'
+            value: 1

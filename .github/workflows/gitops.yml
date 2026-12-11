@@ -7,11 +7,13 @@ on:
     paths:
       - "gitops/**"
       - ".github/workflows/gitops.yml"
+      - "tests/slo/**"
   pull_request:
     branches: [main]
     paths:
       - "gitops/**"
       - ".github/workflows/gitops.yml"
+      - "tests/slo/**"
 
 jobs:
   validate:
@@ -34,6 +36,12 @@ jobs:
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             /render
+
+      - name: Testar as regras de SLO e burn rate (promtool)
+        run: |
+          yq '.spec' gitops/base/observability/prometheusrule-slo.yaml > tests/slo/rules.yaml
+          docker run --rm --entrypoint promtool -v "$PWD/tests/slo:/slo:ro" -w /slo quay.io/prometheus/prometheus:v3.16.0 check rules rules.yaml
+          docker run --rm --entrypoint promtool -v "$PWD/tests/slo:/slo:ro" -w /slo quay.io/prometheus/prometheus:v3.16.0 test rules rules_test.yaml
 
       - name: Trivy (configuração insegura nos manifestos)
         uses: aquasecurity/trivy-action@v0.36.0

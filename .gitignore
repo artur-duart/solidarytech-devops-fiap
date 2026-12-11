@@ -12,3 +12,5 @@ outros/
 __pycache__/
 *.pyc
 .venv/
+
+tests/slo/rules.yaml

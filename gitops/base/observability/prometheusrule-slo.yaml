@@ -1,0 +1,417 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: slo-solidarytech
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+  - name: slo.donation-disponibilidade
+    interval: 30s
+    rules:
+    - record: slo:sli_error:ratio_rate5m
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[5m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[5m]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate30m
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[30m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[30m]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate1h
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[1h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[1h]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate2h
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[2h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[2h]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate6h
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[6h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[6h]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate1d
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[1d])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[1d]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate3d
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[3d])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[3d]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:sli_error:ratio_rate30d
+      expr: (sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",http_response_status_code=~"5.."}[30d])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[30d]))
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:objective:ratio
+      expr: vector(0.999)
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:error_budget:ratio
+      expr: vector(0.001)
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate5m
+      expr: slo:sli_error:ratio_rate5m{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate30m
+      expr: slo:sli_error:ratio_rate30m{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate1h
+      expr: slo:sli_error:ratio_rate1h{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate2h
+      expr: slo:sli_error:ratio_rate2h{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate6h
+      expr: slo:sli_error:ratio_rate6h{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate1d
+      expr: slo:sli_error:ratio_rate1d{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate3d
+      expr: slo:sli_error:ratio_rate3d{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"}
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+    - record: slo:error_budget_remaining:ratio
+      expr: 1 - (slo:sli_error:ratio_rate30d{slo="donation-disponibilidade"} / on(slo) group_left slo:error_budget:ratio{slo="donation-disponibilidade"})
+      labels:
+        slo: donation-disponibilidade
+        service: donation-service
+  - name: slo.donation-latencia
+    interval: 30s
+    rules:
+    - record: slo:sli_error:ratio_rate5m
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[5m])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[5m])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate30m
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[30m])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[30m])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate1h
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[1h])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[1h])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate2h
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[2h])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[2h])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate6h
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[6h])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[6h])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate1d
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[1d])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[1d])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate3d
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[3d])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[3d])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:sli_error:ratio_rate30d
+      expr: 1 - (sum(rate(http_server_request_duration_seconds_bucket{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST",le="0.25"}[30d])) / sum(rate(http_server_request_duration_seconds_count{job="solidarytech/donation-service",http_route="/donations",http_request_method="POST"}[30d])))
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:objective:ratio
+      expr: vector(0.99)
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:error_budget:ratio
+      expr: vector(0.01)
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate5m
+      expr: slo:sli_error:ratio_rate5m{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate30m
+      expr: slo:sli_error:ratio_rate30m{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate1h
+      expr: slo:sli_error:ratio_rate1h{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate2h
+      expr: slo:sli_error:ratio_rate2h{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate6h
+      expr: slo:sli_error:ratio_rate6h{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate1d
+      expr: slo:sli_error:ratio_rate1d{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:burn_rate:ratio_rate3d
+      expr: slo:sli_error:ratio_rate3d{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"}
+      labels:
+        slo: donation-latencia
+        service: donation-service
+    - record: slo:error_budget_remaining:ratio
+      expr: 1 - (slo:sli_error:ratio_rate30d{slo="donation-latencia"} / on(slo) group_left slo:error_budget:ratio{slo="donation-latencia"})
+      labels:
+        slo: donation-latencia
+        service: donation-service
+  - name: slo.recibo-frescor
+    interval: 30s
+    rules:
+    - record: slo:sli_error:ratio_rate5m
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[5m])) / sum(rate(donation_receipt_lag_seconds_count[5m])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate30m
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[30m])) / sum(rate(donation_receipt_lag_seconds_count[30m])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate1h
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[1h])) / sum(rate(donation_receipt_lag_seconds_count[1h])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate2h
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[2h])) / sum(rate(donation_receipt_lag_seconds_count[2h])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate6h
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[6h])) / sum(rate(donation_receipt_lag_seconds_count[6h])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate1d
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[1d])) / sum(rate(donation_receipt_lag_seconds_count[1d])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate3d
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[3d])) / sum(rate(donation_receipt_lag_seconds_count[3d])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:sli_error:ratio_rate30d
+      expr: 1 - (sum(rate(donation_receipt_lag_seconds_bucket{le="60.0"}[30d])) / sum(rate(donation_receipt_lag_seconds_count[30d])))
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:objective:ratio
+      expr: vector(0.99)
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:error_budget:ratio
+      expr: vector(0.01)
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate5m
+      expr: slo:sli_error:ratio_rate5m{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate30m
+      expr: slo:sli_error:ratio_rate30m{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate1h
+      expr: slo:sli_error:ratio_rate1h{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate2h
+      expr: slo:sli_error:ratio_rate2h{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate6h
+      expr: slo:sli_error:ratio_rate6h{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate1d
+      expr: slo:sli_error:ratio_rate1d{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:burn_rate:ratio_rate3d
+      expr: slo:sli_error:ratio_rate3d{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"}
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+    - record: slo:error_budget_remaining:ratio
+      expr: 1 - (slo:sli_error:ratio_rate30d{slo="recibo-frescor"} / on(slo) group_left slo:error_budget:ratio{slo="recibo-frescor"})
+      labels:
+        slo: recibo-frescor
+        service: donation-worker
+  - name: slo.alertas-burn-rate
+    rules:
+    - alert: SLODisponibilidadeQueimaRapida
+      expr: slo:burn_rate:ratio_rate1h{slo="donation-disponibilidade"} > 14.4 and slo:burn_rate:ratio_rate5m{slo="donation-disponibilidade"} > 14.4
+      for: 2m
+      labels:
+        severity: emergency
+        nivel: '1'
+        slo: donation-disponibilidade
+        incident: slo-donation-disponibilidade
+      annotations:
+        summary: 'Doações registradas sem erro 5xx: 2% do error budget mensal consumido em 1 hora'
+        description: O SLO donation-disponibilidade está consumindo o error budget 14.4 vezes mais rápido que o sustentável (janelas de 1h e 5m).
+        impacto: Doadores estão sendo afetados agora; nesse ritmo o orçamento do mês acaba em cerca de 2 dias.
+        acao: Acionar o plantão e seguir o runbook de error budget.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLODisponibilidadeQueimaMedia
+      expr: slo:burn_rate:ratio_rate6h{slo="donation-disponibilidade"} > 6 and slo:burn_rate:ratio_rate30m{slo="donation-disponibilidade"} > 6
+      for: 5m
+      labels:
+        severity: critical
+        nivel: '2'
+        slo: donation-disponibilidade
+        incident: slo-donation-disponibilidade
+      annotations:
+        summary: 'Doações registradas sem erro 5xx: 5% do error budget mensal consumido em 6 horas'
+        description: O SLO donation-disponibilidade está consumindo o error budget 6 vezes mais rápido que o sustentável (janelas de 6h e 30m).
+        impacto: Degradação contínua; nesse ritmo o orçamento do mês acaba em cerca de 5 dias.
+        acao: Investigar a causa no dashboard SRE e nos traces; a automação de self-healing age primeiro.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLODisponibilidadeQueimaLenta
+      expr: slo:burn_rate:ratio_rate3d{slo="donation-disponibilidade"} > 1 and slo:burn_rate:ratio_rate6h{slo="donation-disponibilidade"} > 1
+      for: 1h
+      labels:
+        severity: warning
+        nivel: '3'
+        slo: donation-disponibilidade
+        incident: slo-donation-disponibilidade
+      annotations:
+        summary: 'Doações registradas sem erro 5xx: consumo do error budget acima do sustentável'
+        description: O SLO donation-disponibilidade está consumindo o error budget 1 vezes mais rápido que o sustentável (janelas de 3d e 6h).
+        impacto: Sem impacto imediato, mas o SLO do mês está em risco.
+        acao: Abrir item de confiabilidade na próxima sprint.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLOLatenciaQueimaRapida
+      expr: slo:burn_rate:ratio_rate1h{slo="donation-latencia"} > 14.4 and slo:burn_rate:ratio_rate5m{slo="donation-latencia"} > 14.4
+      for: 2m
+      labels:
+        severity: emergency
+        nivel: '1'
+        slo: donation-latencia
+        incident: slo-donation-latencia
+      annotations:
+        summary: 'Doações registradas em até 250 ms: 2% do error budget mensal consumido em 1 hora'
+        description: O SLO donation-latencia está consumindo o error budget 14.4 vezes mais rápido que o sustentável (janelas de 1h e 5m).
+        impacto: Doadores estão sendo afetados agora; nesse ritmo o orçamento do mês acaba em cerca de 2 dias.
+        acao: Acionar o plantão e seguir o runbook de error budget.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLOLatenciaQueimaMedia
+      expr: slo:burn_rate:ratio_rate6h{slo="donation-latencia"} > 6 and slo:burn_rate:ratio_rate30m{slo="donation-latencia"} > 6
+      for: 5m
+      labels:
+        severity: critical
+        nivel: '2'
+        slo: donation-latencia
+        incident: slo-donation-latencia
+      annotations:
+        summary: 'Doações registradas em até 250 ms: 5% do error budget mensal consumido em 6 horas'
+        description: O SLO donation-latencia está consumindo o error budget 6 vezes mais rápido que o sustentável (janelas de 6h e 30m).
+        impacto: Degradação contínua; nesse ritmo o orçamento do mês acaba em cerca de 5 dias.
+        acao: Investigar a causa no dashboard SRE e nos traces; a automação de self-healing age primeiro.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLOLatenciaQueimaLenta
+      expr: slo:burn_rate:ratio_rate3d{slo="donation-latencia"} > 1 and slo:burn_rate:ratio_rate6h{slo="donation-latencia"} > 1
+      for: 1h
+      labels:
+        severity: warning
+        nivel: '3'
+        slo: donation-latencia
+        incident: slo-donation-latencia
+      annotations:
+        summary: 'Doações registradas em até 250 ms: consumo do error budget acima do sustentável'
+        description: O SLO donation-latencia está consumindo o error budget 1 vezes mais rápido que o sustentável (janelas de 3d e 6h).
+        impacto: Sem impacto imediato, mas o SLO do mês está em risco.
+        acao: Abrir item de confiabilidade na próxima sprint.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLOFrescorReciboQueimaRapida
+      expr: slo:burn_rate:ratio_rate1h{slo="recibo-frescor"} > 14.4 and slo:burn_rate:ratio_rate5m{slo="recibo-frescor"} > 14.4
+      for: 2m
+      labels:
+        severity: emergency
+        nivel: '1'
+        slo: recibo-frescor
+        incident: slo-recibo-frescor
+      annotations:
+        summary: 'Recibos emitidos em até 60 s após a doação: 2% do error budget mensal consumido em 1 hora'
+        description: O SLO recibo-frescor está consumindo o error budget 14.4 vezes mais rápido que o sustentável (janelas de 1h e 5m).
+        impacto: Doadores estão sendo afetados agora; nesse ritmo o orçamento do mês acaba em cerca de 2 dias.
+        acao: Acionar o plantão e seguir o runbook de error budget.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLOFrescorReciboQueimaMedia
+      expr: slo:burn_rate:ratio_rate6h{slo="recibo-frescor"} > 6 and slo:burn_rate:ratio_rate30m{slo="recibo-frescor"} > 6
+      for: 5m
+      labels:
+        severity: critical
+        nivel: '2'
+        slo: recibo-frescor
+        incident: slo-recibo-frescor
+      annotations:
+        summary: 'Recibos emitidos em até 60 s após a doação: 5% do error budget mensal consumido em 6 horas'
+        description: O SLO recibo-frescor está consumindo o error budget 6 vezes mais rápido que o sustentável (janelas de 6h e 30m).
+        impacto: Degradação contínua; nesse ritmo o orçamento do mês acaba em cerca de 5 dias.
+        acao: Investigar a causa no dashboard SRE e nos traces; a automação de self-healing age primeiro.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md
+    - alert: SLOFrescorReciboQueimaLenta
+      expr: slo:burn_rate:ratio_rate3d{slo="recibo-frescor"} > 1 and slo:burn_rate:ratio_rate6h{slo="recibo-frescor"} > 1
+      for: 1h
+      labels:
+        severity: warning
+        nivel: '3'
+        slo: recibo-frescor
+        incident: slo-recibo-frescor
+      annotations:
+        summary: 'Recibos emitidos em até 60 s após a doação: consumo do error budget acima do sustentável'
+        description: O SLO recibo-frescor está consumindo o error budget 1 vezes mais rápido que o sustentável (janelas de 3d e 6h).
+        impacto: Sem impacto imediato, mas o SLO do mês está em risco.
+        acao: Abrir item de confiabilidade na próxima sprint.
+        runbook_url: https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md

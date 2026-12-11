@@ -7,3 +7,5 @@ resources:
   - namespace.yaml
   - servicemonitor-otel-collector.yaml
   - dashboard-visao-geral.yaml
+  - dashboard-sre.yaml
+  - prometheusrule-slo.yaml
