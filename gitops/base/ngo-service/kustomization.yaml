@@ -3,6 +3,17 @@ kind: Kustomization
 
 namespace: solidarytech
 
+labels:
+  - pairs:
+      Project: SolidaryTech
+      Environment: Production
+      CostCenter: NGO-Core
+      Owner: artur-duart
+      ManagedBy: ArgoCD
+      Stack: gitops
+      Service: ngo-service
+    includeTemplates: true
+
 resources:
 - deployment.yaml
 - config.yaml
