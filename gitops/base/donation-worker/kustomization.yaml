@@ -4,16 +4,20 @@ kind: Kustomization
 namespace: solidarytech
 
 labels:
-  - pairs:
-      Project: SolidaryTech
-      Environment: Production
-      CostCenter: NGO-Core
-      Owner: artur-duart
-      ManagedBy: ArgoCD
-      Stack: gitops
-      Service: donation-worker
-    includeTemplates: true
+- includeTemplates: true
+  pairs:
+    CostCenter: NGO-Core
+    Environment: Production
+    ManagedBy: ArgoCD
+    Owner: artur-duart
+    Project: SolidaryTech
+    Service: donation-worker
+    Stack: gitops
 
 resources:
-  - deployment.yaml
-  - config.yaml
+- deployment.yaml
+- config.yaml
+images:
+- name: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-worker
+  newName: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-worker
+  newTag: ae08ae5a7b805814143f73d49218c778f887092c
