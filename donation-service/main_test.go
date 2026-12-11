@@ -13,12 +13,16 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 )
 
 type fakePublisher struct {
-	mu       sync.Mutex
-	messages []string
-	sent     chan struct{}
+	mu         sync.Mutex
+	messages   []string
+	attributes []sqsAttributeCarrier
+	sent       chan struct{}
 }
 
 func newFakePublisher() *fakePublisher {
@@ -28,6 +32,7 @@ func newFakePublisher() *fakePublisher {
 func (f *fakePublisher) SendMessage(_ context.Context, in *sqs.SendMessageInput, _ ...func(*sqs.Options)) (*sqs.SendMessageOutput, error) {
 	f.mu.Lock()
 	f.messages = append(f.messages, *in.MessageBody)
+	f.attributes = append(f.attributes, sqsAttributeCarrier(in.MessageAttributes))
 	f.mu.Unlock()
 	f.sent <- struct{}{}
 	return &sqs.SendMessageOutput{}, nil
@@ -158,5 +163,25 @@ func TestDonationsRejectsOtherMethods(t *testing.T) {
 
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d, esperado 405", rec.Code)
+	}
+}
+
+func TestPublishedEventCarriesTheTraceContext(t *testing.T) {
+	otel.SetTracerProvider(sdktrace.NewTracerProvider())
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+	t.Cleanup(func() { otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator()) })
+
+	publisher := newFakePublisher()
+	app, _ := newTestApp(t, publisher)
+
+	ctx, span := otel.Tracer("teste").Start(context.Background(), "POST /donations")
+	traceID := span.SpanContext().TraceID().String()
+	app.sendNotificationEvent(ctx, Donation{ID: 9, NgoID: 1, Amount: 30, DonorName: "Ana"})
+	span.End()
+
+	<-publisher.sent
+	traceparent := publisher.attributes[0].Get("traceparent")
+	if !strings.Contains(traceparent, traceID) {
+		t.Fatalf("o traceparent %q não pertence ao trace %s", traceparent, traceID)
 	}
 }

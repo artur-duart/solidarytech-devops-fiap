@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/XSAM/otelsql"
@@ -17,7 +18,9 @@ import (
 	"github.com/joho/godotenv"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/aws/aws-sdk-go-v2/otelaws"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -197,12 +200,33 @@ func (a *App) sendNotificationEvent(parent context.Context, d Donation) {
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
 
+	ctx, span := otel.Tracer(instrumentationName).Start(ctx, "donation-events publish",
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(
+			attribute.String("messaging.system", "aws_sqs"),
+			attribute.String("messaging.operation.type", "send"),
+			attribute.String("messaging.destination.name", queueName(a.SqsQueueURL)),
+			attribute.Int("donation.id", d.ID),
+		),
+	)
+	defer span.End()
+
+	attributes := sqsAttributeCarrier{}
+	otel.GetTextMapPropagator().Inject(ctx, attributes)
+
 	_, err = a.SqsSvc.SendMessage(ctx, &sqs.SendMessageInput{
-		MessageBody: aws.String(string(body)),
-		QueueUrl:    aws.String(a.SqsQueueURL),
+		MessageBody:       aws.String(string(body)),
+		QueueUrl:          aws.String(a.SqsQueueURL),
+		MessageAttributes: attributes,
 	})
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "falha ao publicar o evento de doação")
 		a.Metrics.eventPublishFailures.Add(ctx, 1)
 		log.Printf("Falha ao despachar evento SQS: %v", err)
 	}
+}
+
+func queueName(queueURL string) string {
+	return queueURL[strings.LastIndex(queueURL, "/")+1:]
 }
