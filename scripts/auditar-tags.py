@@ -27,7 +27,7 @@ def tipo(arn):
 
 
 def main():
-    conformes, faltando = Counter(), []
+    conformes, faltando, excecoes = Counter(), [], []
     for recurso in recursos():
         tags = {t["Key"]: t["Value"] for t in recurso.get("Tags", [])}
         do_projeto = tags.get("Project") == "SolidaryTech"
@@ -35,6 +35,9 @@ def main():
         if not (do_projeto or do_cluster):
             continue
         ausentes = [k for k in OBRIGATORIAS if k not in tags]
+        if ausentes and ":launch-template/" in recurso["ResourceARN"] and "eks:nodegroup-name" in tags:
+            excecoes.append(recurso["ResourceARN"])
+            continue
         if ausentes:
             faltando.append((recurso["ResourceARN"], ausentes))
         else:
@@ -49,6 +52,10 @@ def main():
         print(f"\nSem alguma tag obrigatória: {len(faltando)}")
         for arn, ausentes in faltando:
             print(f"  {arn}\n       faltam: {', '.join(ausentes)}")
+    if excecoes:
+        print(f"\nExceções conhecidas (criados pelo serviço EKS, sem custo, sem como taguear por código): {len(excecoes)}")
+        for arn in excecoes:
+            print(f"  {arn}")
     cobertura = 100 * sum(conformes.values()) / total if total else 100
     print(f"\nCobertura de tags: {cobertura:.1f}%")
     sys.exit(0 if not faltando else 1)
