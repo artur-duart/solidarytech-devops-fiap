@@ -22,4 +22,4 @@ resources:
 images:
 - name: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
   newName: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
-  newTag: f9720a5b7a3321055226873d8d8d746e3c067c04
+  newTag: 51769d553cfc10ced66c440e3d0cd94a42285a05
