@@ -1,3 +1,6 @@
+import base64
+import binascii
+import json
 import os
 import sys
 import uuid
@@ -57,21 +60,54 @@ def register_volunteer():
         log.error(f"Erro ao salvar voluntário no DynamoDB: {e}")
         return jsonify({"error": "Erro interno ao processar dados"}), 500
 
+TAMANHO_PADRAO_PAGINA = 50
+TAMANHO_MAXIMO_PAGINA = 200
+
+
+def codificar_cursor(chave):
+    dados = {'volunteer_id': chave['volunteer_id'], 'ngo_id': int(chave['ngo_id'])}
+    return base64.urlsafe_b64encode(json.dumps(dados).encode()).decode()
+
+
+def decodificar_cursor(cursor, ngo_id):
+    try:
+        dados = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        return None
+    if not isinstance(dados, dict) or set(dados) != {'volunteer_id', 'ngo_id'} or dados['ngo_id'] != ngo_id:
+        return None
+    return dados
+
+
 @app.route('/volunteers/<int:ngo_id>', methods=['GET'])
 def get_volunteers_by_ngo(ngo_id):
+    bruto = request.args.get('limit', str(TAMANHO_PADRAO_PAGINA))
+    limite = int(bruto) if bruto.isdigit() else 0
+    if not 1 <= limite <= TAMANHO_MAXIMO_PAGINA:
+        return jsonify({"error": f"limit deve estar entre 1 e {TAMANHO_MAXIMO_PAGINA}"}), 400
+
+    consulta = {'IndexName': NGO_INDEX, 'KeyConditionExpression': Key('ngo_id').eq(ngo_id), 'Limit': limite}
+    cursor = request.args.get('cursor')
+    if cursor:
+        inicio = decodificar_cursor(cursor, ngo_id)
+        if inicio is None:
+            return jsonify({"error": "cursor inválido"}), 400
+        consulta['ExclusiveStartKey'] = inicio
+
     try:
-        consulta = {'IndexName': NGO_INDEX, 'KeyConditionExpression': Key('ngo_id').eq(ngo_id)}
         response = table.query(**consulta)
-        voluntarios = response.get('Items', [])
-        while 'LastEvaluatedKey' in response:
-            response = table.query(ExclusiveStartKey=response['LastEvaluatedKey'], **consulta)
-            voluntarios.extend(response.get('Items', []))
-        for voluntario in voluntarios:
-            voluntario['ngo_id'] = int(voluntario['ngo_id'])
-        return jsonify(voluntarios), 200
     except Exception as e:
         log.error(f"Erro ao buscar dados no DynamoDB: {e}")
         return jsonify({"error": "Erro interno"}), 500
+
+    voluntarios = response.get('Items', [])
+    for voluntario in voluntarios:
+        voluntario['ngo_id'] = int(voluntario['ngo_id'])
+    resposta = jsonify(voluntarios)
+    if 'LastEvaluatedKey' in response:
+        resposta.headers['X-Next-Cursor'] = codificar_cursor(response['LastEvaluatedKey'])
+    return resposta, 200
+
 
 if __name__ == '__main__':
     port = int(os.getenv("PORT", 8083))

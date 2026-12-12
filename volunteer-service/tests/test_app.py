@@ -59,3 +59,34 @@ def test_listagem_consulta_o_indice_sem_varrer_a_tabela(client, volunteer_app):
 
     assert resposta.status_code == 200
     assert len(resposta.get_json()) == 1
+
+
+def test_listagem_pagina_pelo_cursor(client):
+    for i in range(5):
+        client.post("/volunteers", json={"name": f"V{i}", "email": f"v{i}@exemplo.org", "ngo_id": 1})
+
+    vistos = []
+    cursor = None
+    while True:
+        url = "/volunteers/1?limit=2" + (f"&cursor={cursor}" if cursor else "")
+        resposta = client.get(url)
+        assert resposta.status_code == 200
+        pagina = resposta.get_json()
+        assert len(pagina) <= 2
+        vistos += [v["email"] for v in pagina]
+        cursor = resposta.headers.get("X-Next-Cursor")
+        if not cursor:
+            break
+
+    assert sorted(vistos) == sorted(f"v{i}@exemplo.org" for i in range(5))
+
+
+def test_listagem_rejeita_paginacao_invalida(client):
+    for consulta in ["limit=0", "limit=201", "limit=abc", "cursor=lixo", "cursor=eyJ4IjoxfQ=="]:
+        assert client.get(f"/volunteers/1?{consulta}").status_code == 400, consulta
+
+
+def test_cursor_de_outra_ong_e_rejeitado(client, volunteer_app):
+    cursor = volunteer_app.codificar_cursor({"volunteer_id": "abc", "ngo_id": 2})
+
+    assert client.get(f"/volunteers/1?cursor={cursor}").status_code == 400
