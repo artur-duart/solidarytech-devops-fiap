@@ -17,6 +17,7 @@ labels:
 resources:
 - deployment.yaml
 - config.yaml
+- resilience.yaml
 
 images:
 - name: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
