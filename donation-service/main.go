@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -165,7 +167,18 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodGet {
-		rows, err := a.DB.QueryContext(r.Context(), "SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations ORDER BY id DESC")
+		limit, before, err := parsePage(r)
+		if err != nil {
+			http.Error(w, `{"error":"Paginação inválida: limit entre 1 e `+strconv.Itoa(maxPageSize)+`, before positivo"}`, http.StatusBadRequest)
+			return
+		}
+
+		var rows *sql.Rows
+		if before > 0 {
+			rows, err = a.DB.QueryContext(r.Context(), "SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations WHERE id < $1 ORDER BY id DESC LIMIT $2", before, limit)
+		} else {
+			rows, err = a.DB.QueryContext(r.Context(), "SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations ORDER BY id DESC LIMIT $1", limit)
+		}
 		if err != nil {
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
 			return
@@ -183,11 +196,39 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 			donations = append(donations, d)
 		}
 
+		if len(donations) == limit {
+			w.Header().Set("X-Next-Before", strconv.Itoa(donations[len(donations)-1].ID))
+		}
 		_ = json.NewEncoder(w).Encode(donations)
 		return
 	}
 
 	http.Error(w, `{"error":"Método não permitido"}`, http.StatusMethodNotAllowed)
+}
+
+const (
+	defaultPageSize = 50
+	maxPageSize     = 200
+)
+
+func parsePage(r *http.Request) (int, int, error) {
+	q := r.URL.Query()
+	limit, before := defaultPageSize, 0
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > maxPageSize {
+			return 0, 0, errors.New("limit fora do intervalo")
+		}
+		limit = n
+	}
+	if v := q.Get("before"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return 0, 0, errors.New("before inválido")
+		}
+		before = n
+	}
+	return limit, before, nil
 }
 
 func (a *App) sendNotificationEvent(parent context.Context, d Donation) {

@@ -135,7 +135,8 @@ func TestCreateDonationReturns500WhenDatabaseFails(t *testing.T) {
 func TestListDonations(t *testing.T) {
 	app, mock := newTestApp(t, nil)
 	criadaEm := time.Date(2026, 11, 19, 10, 0, 0, 0, time.UTC)
-	mock.ExpectQuery("SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations").
+	mock.ExpectQuery("SELECT id, ngo_id, amount, donor_name, status, created_at FROM donations ORDER BY id DESC LIMIT").
+		WithArgs(defaultPageSize).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "ngo_id", "amount", "donor_name", "status", "created_at"}).
 			AddRow(2, 1, 30.0, "Ana", "APPROVED", criadaEm).
 			AddRow(1, 2, 50.0, "Maria", "APPROVED", criadaEm))
@@ -152,6 +153,43 @@ func TestListDonations(t *testing.T) {
 	}
 	if len(donations) != 2 || donations[0].ID != 2 {
 		t.Fatalf("lista inesperada: %+v", donations)
+	}
+	if rec.Header().Get("X-Next-Before") != "" {
+		t.Fatal("a última página não deveria indicar próxima página")
+	}
+}
+
+func TestListDonationsPaginatesByCursor(t *testing.T) {
+	app, mock := newTestApp(t, nil)
+	criadaEm := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	mock.ExpectQuery(`WHERE id < \$1 ORDER BY id DESC LIMIT \$2`).
+		WithArgs(100, 2).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "ngo_id", "amount", "donor_name", "status", "created_at"}).
+			AddRow(99, 1, 30.0, "Ana", "APPROVED", criadaEm).
+			AddRow(98, 2, 50.0, "Maria", "APPROVED", criadaEm))
+
+	rec := httptest.NewRecorder()
+	app.Routes().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/donations?limit=2&before=100", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, esperado 200", rec.Code)
+	}
+	if got := rec.Header().Get("X-Next-Before"); got != "98" {
+		t.Fatalf("cursor da próxima página = %q, esperado 98", got)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestListDonationsRejectsInvalidPagination(t *testing.T) {
+	for _, query := range []string{"limit=0", "limit=201", "limit=abc", "before=-1"} {
+		app, _ := newTestApp(t, nil)
+		rec := httptest.NewRecorder()
+		app.Routes().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/donations?"+query, nil))
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: status = %d, esperado 400", query, rec.Code)
+		}
 	}
 }
 
