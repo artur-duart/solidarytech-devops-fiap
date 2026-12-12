@@ -258,8 +258,9 @@ data:
               "unit": "x",
               "custom": {
                 "thresholdsStyle": {
-                  "mode": "line+area"
-                }
+                  "mode": "dashed"
+                },
+                "axisSoftMax": 16
               },
               "thresholds": {
                 "mode": "absolute",
@@ -281,7 +282,8 @@ data:
                     "value": 14.4
                   }
                 ]
-              }
+              },
+              "min": 0
             },
             "overrides": []
           },
@@ -519,8 +521,9 @@ data:
               "unit": "x",
               "custom": {
                 "thresholdsStyle": {
-                  "mode": "line+area"
-                }
+                  "mode": "dashed"
+                },
+                "axisSoftMax": 16
               },
               "thresholds": {
                 "mode": "absolute",
@@ -542,7 +545,8 @@ data:
                     "value": 14.4
                   }
                 ]
-              }
+              },
+              "min": 0
             },
             "overrides": []
           },
@@ -780,8 +784,9 @@ data:
               "unit": "x",
               "custom": {
                 "thresholdsStyle": {
-                  "mode": "line+area"
-                }
+                  "mode": "dashed"
+                },
+                "axisSoftMax": 16
               },
               "thresholds": {
                 "mode": "absolute",
@@ -803,7 +808,8 @@ data:
                     "value": 14.4
                   }
                 ]
-              }
+              },
+              "min": 0
             },
             "overrides": []
           },

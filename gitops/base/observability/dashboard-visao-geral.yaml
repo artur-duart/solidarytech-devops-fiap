@@ -39,7 +39,16 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "short",
-              "decimals": 0
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
@@ -75,7 +84,16 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "currencyBRL",
-              "decimals": 2
+              "decimals": 2,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
@@ -111,7 +129,24 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "percentunit",
-              "decimals": 2
+              "decimals": 2,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.001
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.01
+                  }
+                ]
+              }
             },
             "overrides": []
           },
@@ -210,7 +245,11 @@ data:
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "percentunit"
+              "unit": "percentunit",
+              "min": 0,
+              "custom": {
+                "axisSoftMax": 0.05
+              }
             },
             "overrides": []
           },
