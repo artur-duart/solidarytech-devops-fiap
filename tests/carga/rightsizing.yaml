@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: carga-rightsizing
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+    Service: carga
+data:
+  carga.js: |
+    import http from 'k6/http';
+    import { check } from 'k6';
+
+    const NGO = 'http://ngo-service:8081';
+    const DONATION = 'http://donation-service:8082';
+    const VOLUNTEER = 'http://volunteer-service:8083';
+    const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
+
+    export const options = {
+      discardResponseBodies: true,
+      scenarios: {
+        dia_de_campanha: {
+          executor: 'ramping-arrival-rate',
+          startRate: 2,
+          timeUnit: '1s',
+          preAllocatedVUs: 40,
+          maxVUs: 150,
+          stages: [
+            { target: 20, duration: '3m' },
+            { target: 20, duration: '10m' },
+            { target: 60, duration: '2m' },
+            { target: 60, duration: '5m' },
+            { target: 5, duration: '3m' },
+          ],
+        },
+      },
+      thresholds: {
+        'http_req_failed': ['rate<0.01'],
+        'http_req_duration{rota:criar-doacao}': ['p(99)<250'],
+      },
+    };
+
+    function ngoAleatoria() {
+      return 1 + Math.floor(Math.random() * 2);
+    }
+
+    export default function () {
+      const sorteio = Math.random();
+      let res;
+      if (sorteio < 0.4) {
+        res = http.get(`${NGO}/ngos`, { tags: { rota: 'listar-ongs' } });
+      } else if (sorteio < 0.7) {
+        const doacao = { ngo_id: ngoAleatoria(), amount: Math.round(Math.random() * 20000) / 100 + 5, donor_name: 'Carga Sintetica' };
+        res = http.post(`${DONATION}/donations`, JSON.stringify(doacao), Object.assign({ tags: { rota: 'criar-doacao' } }, JSON_HEADERS));
+      } else if (sorteio < 0.85) {
+        res = http.get(`${DONATION}/donations`, { tags: { rota: 'listar-doacoes' } });
+      } else if (sorteio < 0.95) {
+        res = http.get(`${VOLUNTEER}/volunteers/${ngoAleatoria()}`, { tags: { rota: 'listar-voluntarios' } });
+      } else {
+        const voluntario = { name: 'Voluntario Sintetico', email: `carga-${__VU}-${__ITER}@exemplo.org`, ngo_id: ngoAleatoria() };
+        res = http.post(`${VOLUNTEER}/volunteers`, JSON.stringify(voluntario), Object.assign({ tags: { rota: 'criar-voluntario' } }, JSON_HEADERS));
+      }
+      check(res, { 'resposta 2xx': (r) => r.status >= 200 && r.status < 300 });
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: carga-rightsizing
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+    Service: carga
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: carga-rightsizing
+        Project: SolidaryTech
+        Environment: Production
+        CostCenter: NGO-Core
+        Service: carga
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: k6
+          image: grafana/k6:1.4.2
+          args: ["run", "--quiet", "/scripts/carga.js"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: scripts
+          configMap:
+            name: carga-rightsizing
+        - name: tmp
+          emptyDir: {}
