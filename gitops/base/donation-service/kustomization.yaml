@@ -23,4 +23,4 @@ resources:
 images:
 - name: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service
   newName: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service
-  newTag: ae08ae5a7b805814143f73d49218c778f887092c
+  newTag: f9720a5b7a3321055226873d8d8d746e3c067c04
