@@ -4,15 +4,15 @@ kind: Kustomization
 namespace: solidarytech
 
 labels:
-  - pairs:
-      Project: SolidaryTech
-      Environment: Production
-      CostCenter: NGO-Core
-      Owner: artur-duart
-      ManagedBy: ArgoCD
-      Stack: gitops
-      Service: volunteer-service
-    includeTemplates: true
+- includeTemplates: true
+  pairs:
+    CostCenter: NGO-Core
+    Environment: Production
+    ManagedBy: ArgoCD
+    Owner: artur-duart
+    Project: SolidaryTech
+    Service: volunteer-service
+    Stack: gitops
 
 resources:
 - deployment.yaml
@@ -21,4 +21,4 @@ resources:
 images:
 - name: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
   newName: 376903139600.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
-  newTag: 0fac55cdbfeac713ee7b8188efee47f16105ee60
+  newTag: f9720a5b7a3321055226873d8d8d746e3c067c04
