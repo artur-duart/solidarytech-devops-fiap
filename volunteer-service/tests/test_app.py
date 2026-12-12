@@ -49,3 +49,13 @@ def test_falha_no_dynamodb_retorna_500(client, volunteer_app):
         resposta = client.post("/volunteers", json=VOLUNTARIO)
 
     assert resposta.status_code == 500
+
+
+def test_listagem_consulta_o_indice_sem_varrer_a_tabela(client, volunteer_app):
+    client.post("/volunteers", json=VOLUNTARIO)
+
+    with mock.patch.object(volunteer_app.table, "scan", side_effect=AssertionError("Scan proibido")):
+        resposta = client.get("/volunteers/1")
+
+    assert resposta.status_code == 200
+    assert len(resposta.get_json()) == 1

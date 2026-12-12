@@ -4,6 +4,7 @@ import uuid
 import time
 import logging
 import boto3
+from boto3.dynamodb.conditions import Key
 from flask import Flask, request, jsonify
 from dotenv import load_dotenv
 
@@ -16,6 +17,7 @@ app = Flask(__name__)
 
 AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
 DYNAMODB_TABLE = os.getenv("AWS_DYNAMODB_TABLE")
+NGO_INDEX = os.getenv("AWS_DYNAMODB_NGO_INDEX", "ngo_id-index")
 
 if not DYNAMODB_TABLE:
     log.critical("Erro: AWS_DYNAMODB_TABLE não definida.")
@@ -58,12 +60,12 @@ def register_volunteer():
 @app.route('/volunteers/<int:ngo_id>', methods=['GET'])
 def get_volunteers_by_ngo(ngo_id):
     try:
-        # Nota para avaliação dos alunos: Operação Scan simplificada para fins de desenvolvimento.
-        # Em cenários complexos de produção, índices globais secundários (GSI) seriam exigidos.
-        response = table.scan(
-            FilterExpression=boto3.dynamodb.conditions.Attr('ngo_id').eq(ngo_id)
-        )
+        consulta = {'IndexName': NGO_INDEX, 'KeyConditionExpression': Key('ngo_id').eq(ngo_id)}
+        response = table.query(**consulta)
         voluntarios = response.get('Items', [])
+        while 'LastEvaluatedKey' in response:
+            response = table.query(ExclusiveStartKey=response['LastEvaluatedKey'], **consulta)
+            voluntarios.extend(response.get('Items', []))
         for voluntario in voluntarios:
             voluntario['ngo_id'] = int(voluntario['ngo_id'])
         return jsonify(voluntarios), 200

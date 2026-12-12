@@ -36,11 +36,18 @@ locals {
       service_account = "volunteer-sa"
       policy = jsonencode({
         Version = "2012-10-17"
-        Statement = [{
-          Effect   = "Allow"
-          Action   = ["dynamodb:PutItem", "dynamodb:Scan"]
-          Resource = aws_dynamodb_table.volunteers.arn
-        }]
+        Statement = [
+          {
+            Effect   = "Allow"
+            Action   = ["dynamodb:PutItem"]
+            Resource = aws_dynamodb_table.volunteers.arn
+          },
+          {
+            Effect   = "Allow"
+            Action   = ["dynamodb:Query"]
+            Resource = "${aws_dynamodb_table.volunteers.arn}/index/ngo_id-index"
+          },
+        ]
       })
     }
     load-balancer-controller = {

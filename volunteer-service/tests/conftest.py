@@ -23,8 +23,16 @@ def volunteer_app(monkeypatch):
     with mock_aws():
         boto3.client("dynamodb", region_name="us-east-1").create_table(
             TableName=TABELA,
-            AttributeDefinitions=[{"AttributeName": "volunteer_id", "AttributeType": "S"}],
+            AttributeDefinitions=[
+                {"AttributeName": "volunteer_id", "AttributeType": "S"},
+                {"AttributeName": "ngo_id", "AttributeType": "N"},
+            ],
             KeySchema=[{"AttributeName": "volunteer_id", "KeyType": "HASH"}],
+            GlobalSecondaryIndexes=[{
+                "IndexName": "ngo_id-index",
+                "KeySchema": [{"AttributeName": "ngo_id", "KeyType": "HASH"}],
+                "Projection": {"ProjectionType": "ALL"},
+            }],
             BillingMode="PAY_PER_REQUEST",
         )
         sys.modules.pop("app", None)
