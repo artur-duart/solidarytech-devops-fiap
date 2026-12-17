@@ -30,7 +30,8 @@ module "eks" {
       before_compute = true
       configuration_values = jsonencode({
         env = {
-          ADDITIONAL_ENI_TAGS = jsonencode(local.tags)
+          ADDITIONAL_ENI_TAGS      = jsonencode(local.tags)
+          ENABLE_PREFIX_DELEGATION = "true"
         }
       })
     }

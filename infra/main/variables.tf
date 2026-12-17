@@ -19,7 +19,7 @@ variable "kubernetes_version" {
 variable "node_instance_types" {
   description = "Tipos de instância dos nós do cluster."
   type        = list(string)
-  default     = ["t3.large"]
+  default     = ["t3.medium"]
 }
 
 variable "node_scaling" {
@@ -30,9 +30,9 @@ variable "node_scaling" {
     max     = number
   })
   default = {
-    min     = 1
-    desired = 2
-    max     = 4
+    min     = 2
+    desired = 3
+    max     = 5
   }
 }
 
