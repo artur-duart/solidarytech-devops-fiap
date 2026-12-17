@@ -8,7 +8,14 @@ Sequência para subir o ambiente, validar e encerrar no mesmo dia. As stacks `bo
 cp scripts/secrets.env.example ~/.solidarytech-secrets.env
 ```
 
-Preencha a chave de ingestão do New Relic e uma senha para o Grafana. O arquivo fica fora do repositório.
+Preencha todos os campos: as credenciais do New Relic, a senha do Grafana, a chave do PagerDuty e os dois webhooks do Discord. O arquivo fica fora do repositório.
+
+Crie as condições de anomalia do New Relic, que não dependem do cluster e permanecem ativas entre as sessões:
+
+```bash
+bash scripts/aiops.sh init
+bash scripts/aiops.sh apply
+```
 
 ## 1. Subir a infraestrutura (cerca de 20 minutos)
 

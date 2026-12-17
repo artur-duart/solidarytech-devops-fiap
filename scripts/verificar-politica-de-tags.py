@@ -50,6 +50,9 @@ def main():
     stacks = [p for p in sorted(INFRA.iterdir()) if p.is_dir() and p.name != "modules" and not p.name.startswith((".", "_"))]
     falhou = False
     for pasta in stacks:
+        if "hashicorp/aws" not in ler_stack(pasta):
+            print(f"ignorada  infra/{pasta.name}: não cria recursos na AWS")
+            continue
         erros = verificar(pasta)
         if erros:
             falhou = True

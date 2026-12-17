@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [bootstrap, persistent, main]
+        stack: [bootstrap, persistent, main, newrelic]
     steps:
       - uses: actions/checkout@v7
 
