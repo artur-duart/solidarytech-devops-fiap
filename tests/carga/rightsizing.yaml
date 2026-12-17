@@ -16,9 +16,8 @@ data:
     const VOLUNTEER = 'http://volunteer-service:8083';
     const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
 
-    export const options = {
-      discardResponseBodies: true,
-      scenarios: {
+    const PERFIS = {
+      campanha: {
         dia_de_campanha: {
           executor: 'ramping-arrival-rate',
           startRate: 2,
@@ -34,6 +33,21 @@ data:
           ],
         },
       },
+      estavel: {
+        trafego_estavel: {
+          executor: 'constant-arrival-rate',
+          rate: 15,
+          timeUnit: '1s',
+          duration: __ENV.DURACAO || '2h',
+          preAllocatedVUs: 40,
+          maxVUs: 150,
+        },
+      },
+    };
+
+    export const options = {
+      discardResponseBodies: true,
+      scenarios: PERFIS[__ENV.PERFIL || 'campanha'],
       thresholds: {
         'http_req_failed': ['rate<0.01'],
         'http_req_duration{rota:criar-doacao}': ['p(99)<250'],

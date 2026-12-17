@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: caos-bloqueio-progressivo
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+    Service: caos
+data:
+  bloqueio.sh: |
+    set -eu
+    etapa() {
+      echo "$(date -u +%H:%M:%SZ) bloqueio de $1 s por $2 s"
+      psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "
+        DO \$\$
+        DECLARE fim timestamptz := clock_timestamp() + interval '$2 seconds';
+        BEGIN
+          WHILE clock_timestamp() < fim LOOP
+            LOCK TABLE donations IN SHARE ROW EXCLUSIVE MODE;
+            PERFORM pg_sleep($1);
+            COMMIT;
+            PERFORM pg_sleep(0.02);
+            COMMIT;
+          END LOOP;
+        END \$\$;"
+    }
+    etapa 0.06 "${DURACAO_ETAPA:-420}"
+    etapa 0.15 "${DURACAO_ETAPA:-420}"
+    etapa 0.60 "${DURACAO_ETAPA:-420}"
+    echo "$(date -u +%H:%M:%SZ) fim da degradacao"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: caos-bloqueio-progressivo
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+    Service: caos
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: caos-bloqueio-progressivo
+        Project: SolidaryTech
+        Environment: Production
+        CostCenter: NGO-Core
+        Service: caos
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: psql
+          image: postgres:17.10-alpine
+          command: ["sh", "/scripts/bloqueio.sh"]
+          envFrom:
+            - secretRef:
+                name: donation-secret
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: caos-bloqueio-progressivo
