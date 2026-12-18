@@ -62,6 +62,9 @@ spec:
         - name: psql
           image: postgres:17.10-alpine
           command: ["sh", "/scripts/bloqueio.sh"]
+          env:
+            - name: PGAPPNAME
+              value: caos-bloqueio-progressivo
           envFrom:
             - secretRef:
                 name: donation-secret

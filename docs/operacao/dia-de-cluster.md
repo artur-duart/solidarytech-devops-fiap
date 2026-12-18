@@ -15,6 +15,7 @@ Crie as condições de anomalia do New Relic, que não dependem do cluster e per
 ```bash
 bash scripts/aiops.sh init
 bash scripts/aiops.sh apply
+python scripts/aiops-correlacao.py
 ```
 
 ## 1. Subir a infraestrutura (cerca de 20 minutos)

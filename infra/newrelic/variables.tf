@@ -28,5 +28,5 @@ variable "discord_webhook_geral" {
 variable "runbook_url" {
   description = "Runbook aberto a partir dos alertas."
   type        = string
-  default     = "https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/error-budget.md"
+  default     = "https://github.com/artur-duart/solidarytech-devops-fiap/blob/main/runbooks/anomalias-aiops.md"
 }

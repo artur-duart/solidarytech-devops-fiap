@@ -38,7 +38,22 @@ O teste [`tests/caos/bloqueio-progressivo.yaml`](../../tests/caos/bloqueio-progr
 | 2 | 150 ms | 140 ms | anomalia ativa; limite fixo em silêncio |
 | 3 | 600 ms | 551 ms | limite fixo dispara |
 
-O ensaio local mediu inserções diretas em um PostgreSQL, sem a aplicação. Os horários reais de detecção serão registrados no dia de cluster.
+O ensaio local mediu inserções diretas em um PostgreSQL, sem a aplicação.
+
+## Resultado no cluster (18/12/2026)
+
+| Etapa | p95 medido no cluster | O que aconteceu |
+|---|---|---|
+| Normal | 4,8 ms | nenhum aviso |
+| 1 (60 ms), a partir de 02:08:29 | 67 ms | **anomalia abriu às 02:14:14**, 5 min 45 s após o início |
+| 2 (150 ms), a partir de 02:15:29 | 225 ms | anomalia ativa; limite fixo em silêncio, ainda dentro do SLO |
+| 3 (600 ms), a partir de 02:22:30 | 681 ms | **limite fixo abriu às 02:28:10**, 19 min 41 s após o início |
+
+A anomalia avisou 13 minutos e 56 segundos antes do limite fixo, e 8 minutos antes de a latência ultrapassar o SLO. Nenhuma doação foi recusada. Todos os avisos chegaram ao Discord em até 14 segundos, e os incidentes fecharam sozinhos cerca de 6 minutos após o fim da degradação. A análise completa está no [post-mortem do exercício](../sre/post-mortems/2026-12-18-bloqueio-tabela-doacoes.md).
+
+Na mesma sessão, a anomalia de atraso dos recibos abriu sem nenhuma falha injetada, durante o pico do teste de carga: o tempo entre a doação e o recibo subiu de cerca de 0,25 s para 2 s, porque o `donation-worker` processa a fila com uma única réplica. O SLO de 60 s não foi ameaçado, e o aviso apontou um limite de capacidade para campanhas maiores.
+
+![p95 do registro de doação nos três degraus](../evidencias/semana6/04-newrelic-p95-doacoes-tres-degraus.png)
 
 ```bash
 kubectl apply -f tests/carga/rightsizing.yaml
@@ -66,7 +81,12 @@ As credenciais ficam em `~/.solidarytech-secrets.env`, fora do repositório: `NE
 ```bash
 bash scripts/aiops.sh init
 bash scripts/aiops.sh apply
+python scripts/aiops-correlacao.py
 ```
+
+O último comando cria a regra de correlação `SolidaryTech: mesma jornada de doacao`, que agrupa em um único issue os alertas abertos em até 20 minutos um do outro. O provider do Terraform não oferece esse recurso, então ele é criado pela API do New Relic (NerdGraph), e o script não duplica a regra se rodar de novo.
+
+A correlação só vale para políticas ligadas a ela. Essa opção não está disponível nem no Terraform nem na API desta conta, então é o único passo manual: em **Alerts > Alert policies > SolidaryTech AIOps**, marque **Correlate and suppress noise**. No exercício de 18/12, a opção ainda estava desligada, e os três alertas do mesmo problema viraram três issues separados.
 
 Os recursos não dependem do cluster. Quando o ambiente é desligado, as métricas param de chegar e as condições ficam sem avaliação, sem gerar avisos.
 
