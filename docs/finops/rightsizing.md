@@ -41,8 +41,22 @@ Nós menores aceitam menos pods: 17 por t3.medium no modo padrão de rede. A pla
 
 ## Validação após a mudança
 
-A mesma carga será repetida no próximo dia de cluster. A mudança será mantida se os três critérios forem atendidos:
+A mesma carga de campanha foi repetida em 18/12/2026, já com os novos valores e os três nós `t3.medium`.
 
-1. zero falhas e p99 do registro de doação abaixo de 250 ms;
-2. nenhum pod reiniciado ou pendente;
-3. consumo do cluster dentro da capacidade de dois nós, para suportar a perda de um deles.
+| Critério | Resultado | Situação |
+|---|---|---|
+| Zero falhas e p99 do registro de doação abaixo de 250 ms | 0 falhas em 42.629 requisições; p99 de 24,7 ms | atendido |
+| Nenhum pod reiniciado ou pendente | 0 reinícios e 0 pods pendentes; HPA nas 2 réplicas mínimas | atendido |
+| Consumo do cluster dentro da capacidade de dois nós | pico de 1,03 vCPU e 3,0 GiB, para 3,9 vCPU e 6,4 GiB alocáveis em dois nós | atendido |
+
+| Rodada | Nós | Falhas | p95 geral | CPU das aplicações no pico |
+|---|---|---|---|---|
+| Código original | 2 × t3.large | 0% | 147,7 ms | 1,13 vCPU |
+| Depois das correções de código | 2 × t3.large | 0% | 13,9 ms | 0,27 vCPU |
+| Depois do rightsizing | 3 × t3.medium | 0% | 11,4 ms | 0,29 vCPU |
+
+A mudança foi mantida. O cluster subiu com 42 pods, o número usado na estimativa, e cada nó passou a aceitar até 110 pods com o *prefix delegation*.
+
+Nesta rodada, o `volunteer-service` usou 36m de CPU, contra 94m na anterior. A diferença vem do tamanho da tabela de voluntários, que é recriada a cada ambiente. A reserva de 130m foi mantida, porque reduzir a reserva com base em uma única medição com a tabela vazia deixaria o serviço sem folga quando a tabela crescer.
+
+Evidências: [`docs/evidencias/semana6`](../evidencias/semana6).
