@@ -38,7 +38,8 @@ module "eks" {
     kube-proxy = {}
     coredns    = {}
     aws-ebs-csi-driver = {
-      service_account_role_arn = aws_iam_role.ebs_csi.arn
+      service_account_role_arn    = aws_iam_role.ebs_csi.arn
+      resolve_conflicts_on_create = "OVERWRITE"
       configuration_values = jsonencode({
         controller = {
           extraVolumeTags = local.tags

@@ -13,6 +13,8 @@ resource "helm_release" "aws_load_balancer_controller" {
   version    = "3.6.2"
   namespace  = "kube-system"
 
+  depends_on = [module.eks]
+
   values = [yamlencode({
     clusterName = module.eks.cluster_name
     region      = var.aws_region
